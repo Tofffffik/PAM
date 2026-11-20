@@ -23,6 +23,22 @@ public static class Errors
     public static IResult EmailTaken() =>
         Error(409, "EMAIL_TAKEN", "An account with this email already exists");
 
+    // --- CarPool additions -------------------------------------------------
+
+    /// <summary>The resource exists and is visible, but the user may not change it.</summary>
+    public static IResult Forbidden(string message) => Error(403, "FORBIDDEN", message);
+
+    /// <summary>A domain rule refused the request: 409 with a specific code.</summary>
+    public static IResult Conflict(string code, string message) => Error(409, code, message);
+
+    /// <summary>
+    /// The same 409, plus machine-readable details the client needs to explain
+    /// the refusal (e.g. how many seats are still free). Same shape as every
+    /// other error, with one optional extra field.
+    /// </summary>
+    public static IResult Conflict(string code, string message, object details) =>
+        Results.Json(new { error = new { code, message, details } }, statusCode: 409);
+
     /// <summary>Returns the value as a trimmed non-empty string, or null when
     /// it is missing/empty (the equivalent of Dart's `stringField`).</summary>
     public static string? Trimmed(string? value)

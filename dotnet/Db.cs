@@ -43,6 +43,47 @@ public static class Db
               path       TEXT    NOT NULL,
               created_at TEXT    NOT NULL
             );
+
+            -- CarPool --------------------------------------------------------
+
+            -- A trip published by a driver. Free seats are NOT a column: they
+            -- are counted from the active bookings in every query (Routes.cs).
+            -- from_key / to_key hold the lower-cased city for searching:
+            -- SQLite's lower() only folds ASCII, Cyrillic needs .NET.
+            -- departure_at is UTC ISO-8601 ("o"), so text order = time order.
+            CREATE TABLE IF NOT EXISTS routes (
+              id           INTEGER PRIMARY KEY AUTOINCREMENT,
+              driver_id    INTEGER NOT NULL REFERENCES users (id),
+              from_city    TEXT    NOT NULL,
+              to_city      TEXT    NOT NULL,
+              from_key     TEXT    NOT NULL,
+              to_key       TEXT    NOT NULL,
+              departure_at TEXT    NOT NULL,
+              seats_total  INTEGER NOT NULL CHECK (seats_total BETWEEN 1 AND 12),
+              price        REAL    NOT NULL CHECK (price > 0),
+              created_at   TEXT    NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_routes_departure ON routes (departure_at);
+            CREATE INDEX IF NOT EXISTS ix_routes_driver ON routes (driver_id);
+
+            -- A seat reservation. Cancelling switches the status; the row stays.
+            CREATE TABLE IF NOT EXISTS bookings (
+              id           INTEGER PRIMARY KEY AUTOINCREMENT,
+              route_id     INTEGER NOT NULL REFERENCES routes (id),
+              passenger_id INTEGER NOT NULL REFERENCES users (id),
+              seats        INTEGER NOT NULL CHECK (seats BETWEEN 1 AND 12),
+              status       TEXT    NOT NULL CHECK (status IN ('active', 'cancelled')),
+              created_at   TEXT    NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_bookings_route ON bookings (route_id, status);
+            CREATE INDEX IF NOT EXISTS ix_bookings_passenger ON bookings (passenger_id);
+
+            -- Profile photo: points at an uploaded file. A table of its own so
+            -- the template's users table stays exactly as the contract has it.
+            CREATE TABLE IF NOT EXISTS user_avatars (
+              user_id INTEGER PRIMARY KEY REFERENCES users (id),
+              file_id INTEGER NOT NULL REFERENCES files (id)
+            );
             """;
         cmd.ExecuteNonQuery();
     }

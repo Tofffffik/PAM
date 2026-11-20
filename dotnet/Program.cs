@@ -40,6 +40,15 @@ notes.MapGet("/{id:long}", Notes.GetOne);
 notes.MapPut("/{id:long}", Notes.Update);
 notes.MapDelete("/{id:long}", Notes.Delete);
 
+// CarPool: routes are visible to every signed-in user; changes are the
+// driver's alone (checked inside the handlers).
+var routes = app.MapGroup("/routes").AddEndpointFilter(Auth.RequireAuth);
+routes.MapGet("", Routes.List);
+routes.MapPost("", Routes.Create);
+routes.MapGet("/{id:long}", Routes.GetOne);
+routes.MapPut("/{id:long}", Routes.Update);
+routes.MapDelete("/{id:long}", Routes.Delete);
+
 app.MapPost("/files", Files.Upload).AddEndpointFilter(Auth.RequireAuth);
 app.MapGet("/files/{id:long}", Files.Download); // public on purpose (images by URL)
 

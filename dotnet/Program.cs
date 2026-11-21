@@ -49,6 +49,13 @@ routes.MapGet("/{id:long}", Routes.GetOne);
 routes.MapPut("/{id:long}", Routes.Update);
 routes.MapDelete("/{id:long}", Routes.Delete);
 
+// Bookings belong to their passenger: someone else's booking is a 404.
+var bookings = app.MapGroup("/bookings").AddEndpointFilter(Auth.RequireAuth);
+bookings.MapGet("", Bookings.List);
+bookings.MapPost("", Bookings.Create);
+bookings.MapGet("/{id:long}", Bookings.GetOne);
+bookings.MapPost("/{id:long}/cancel", Bookings.Cancel);
+
 app.MapPost("/files", Files.Upload).AddEndpointFilter(Auth.RequireAuth);
 app.MapGet("/files/{id:long}", Files.Download); // public on purpose (images by URL)
 

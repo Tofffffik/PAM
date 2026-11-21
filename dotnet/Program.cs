@@ -56,6 +56,10 @@ bookings.MapPost("", Bookings.Create);
 bookings.MapGet("/{id:long}", Bookings.GetOne);
 bookings.MapPost("/{id:long}/cancel", Bookings.Cancel);
 
+// Public profile of a driver (no email) and the user's own photo.
+app.MapGet("/users/{id:long}", Users.GetOne).AddEndpointFilter(Auth.RequireAuth);
+app.MapPut("/me/avatar", Users.SetAvatar).AddEndpointFilter(Auth.RequireAuth);
+
 app.MapPost("/files", Files.Upload).AddEndpointFilter(Auth.RequireAuth);
 app.MapGet("/files/{id:long}", Files.Download); // public on purpose (images by URL)
 

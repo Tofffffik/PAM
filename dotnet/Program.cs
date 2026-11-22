@@ -26,6 +26,8 @@ app.UseCors();
 
 Db.Init("app.db");          // creates app.db + schema on first start
 Files.InitStorage("uploads"); // creates uploads/ on first start
+// CarPool demo data on an empty database; SEED=0 starts with no data at all.
+if (Environment.GetEnvironmentVariable("SEED") != "0") Seed.IfEmpty();
 
 app.MapGet("/health", () => Results.Json(new { status = "ok" }));
 app.MapPost("/auth/register", Auth.Register);

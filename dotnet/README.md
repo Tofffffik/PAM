@@ -77,3 +77,57 @@ middleware-ul din `Errors.cs` o transformă în formatul standard de eroare.
 4. Repornește, testează cu `curl` sau cu aplicația ta Flutter, apoi rulează
    din nou suita de conformitate ca să confirmi că contractul de bază încă
    trece.
+
+---
+
+## CarPool: что добавлено к шаблону (RU)
+
+Шаблон расширен сущностями темы CarPool. Вход по JWT, `/me`, загрузка файлов,
+пагинация `{items, page, limit, total}` и формат ошибок
+`{"error": {"code", "message"}}` — из шаблона без изменений.
+
+| Файл | Что делает |
+|---|---|
+| `Routes.cs` | маршруты водителей: список с фильтрами и пагинацией, CRUD |
+| `Bookings.cs` | брони пассажиров: создание в транзакции, список своих, отмена |
+| `Users.cs` | публичный профиль водителя, фото профиля |
+| `Seed.cs` | демо-данные при первом запуске на пустой базе |
+
+### Эндпоинты (все — с `Authorization: Bearer <token>`)
+
+| Метод и путь | Ответ |
+|---|---|
+| `GET /routes?page&limit&from&to&departFrom&departTo&seatsOnly&maxPrice&mine` | `{items, page, limit, total}`, по времени выезда |
+| `GET /routes/{id}` | маршрут: `driverId`, `driverName`, `seatsTotal`, `seatsTaken`, `freeSeats`, … |
+| `POST /routes` `{fromCity, toCity, departureAt, seatsTotal, price}` | 201 маршрут |
+| `PUT /routes/{id}` / `DELETE /routes/{id}` | только водитель: 200 / 204, чужой — 403 |
+| `GET /bookings?page&limit&status` | свои брони, новые первыми, с маршрутом |
+| `POST /bookings` `{routeId, seats}` | 201 бронь |
+| `POST /bookings/{id}/cancel` | 200, статус `cancelled`, запись остаётся |
+| `GET /users/{id}` | `{id, name, avatarUrl}` — без почты |
+| `PUT /me/avatar` `{fileId}` | фото профиля из своей загрузки `POST /files` |
+
+`departureAt` — ISO-8601 со смещением (`2026-11-27T17:40:00+02:00`); хранится
+в UTC. `departFrom`/`departTo` — границы дня в часовом поясе клиента.
+
+### Коды ошибок сверх шаблона
+
+| Код | Статус | Когда |
+|---|---|---|
+| `FORBIDDEN` | 403 | изменить или удалить чужой маршрут |
+| `OWN_ROUTE` | 409 | водитель бронирует свой маршрут |
+| `ROUTE_DEPARTED` | 409 | рейс уже уехал |
+| `NOT_ENOUGH_SEATS` | 409 | мест меньше, чем просят; `details.seatsLeft` — сколько осталось |
+| `ROUTE_HAS_BOOKINGS` | 409 | удалить маршрут с активными бронями |
+
+Свободные места не хранятся — каждый запрос считает их из активных броней.
+Бронь пишется в транзакции `BEGIN IMMEDIATE`: подсчёт мест и вставка идут под
+одной блокировкой, последнее место не достанется двоим.
+
+### Демо-данные
+
+При первом запуске на пустой базе создаются 4 пользователя, 10 маршрутов и
+11 броней. Пароль у всех — `Demo1234`, основной аккаунт —
+`andrei.munteanu@student.utm.md`. Время выезда отсчитывается от момента
+запуска: перед демонстрацией удалите `app.db` и перезапустите сервер.
+`SEED=0` — запуск без демо-данных.

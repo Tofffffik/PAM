@@ -56,12 +56,14 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: AppRoutes.auth,
         builder: (BuildContext context, GoRouterState state) => AuthScreen(
-          onSignIn: (String email) =>
-              ref.read(sessionProvider.notifier).signIn(email: email),
-          onSignUp: (String name, String email) =>
+          onSignIn: (String email, String password) => ref
+              .read(sessionProvider.notifier)
+              .signIn(email: email, password: password),
+          onSignUp: (String name, String email, String password) =>
               ref.read(sessionProvider.notifier).signUp(
                     name: name,
                     email: email,
+                    password: password,
                   ),
         ),
       ),

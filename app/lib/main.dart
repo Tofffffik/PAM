@@ -5,15 +5,40 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
+import 'core/di/providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/domain/session_controller.dart';
+import 'shared/models/user.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Dates and times are shown in Russian everywhere in the interface.
   Intl.defaultLocale = 'ru';
   await initializeDateFormatting('ru');
-  runApp(const ProviderScope(child: CarPoolApp()));
+  runApp(
+    ProviderScope(
+      overrides: [restoredUserProvider.overrideWithValue(await _restore())],
+      child: const CarPoolApp(),
+    ),
+  );
+}
+
+/// The user of the token kept from the last launch. A dead network must not
+/// keep the application from opening: after a few seconds it starts signed
+/// out, and signing in works as soon as the connection is back.
+Future<User?> _restore() async {
+  final ProviderContainer probe = ProviderContainer();
+  try {
+    return await probe
+        .read(authRepositoryProvider)
+        .restore()
+        .timeout(const Duration(seconds: 5));
+  } catch (_) {
+    return null;
+  } finally {
+    probe.dispose();
+  }
 }
 
 /// Application root: the theme, the Russian locale and the router.

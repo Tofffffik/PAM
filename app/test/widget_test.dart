@@ -6,6 +6,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'package:carpool/core/di/providers.dart';
+import 'package:carpool/core/network/api_exception.dart';
+import 'package:carpool/data/repositories/auth_repository.dart';
 import 'package:carpool/core/router/app_router.dart';
 import 'package:carpool/core/router/app_routes.dart';
 import 'package:carpool/data/mock/mock_route_repository.dart';
@@ -59,6 +61,30 @@ Future<void> _go(WidgetTester tester, String location) async {
   await tester.pumpAndSettle();
 }
 
+/// Refuses every sign-in and sign-up the way the backend does.
+class _RefusingAuth implements AuthRepository {
+  const _RefusingAuth(this.error);
+
+  final ApiException error;
+
+  @override
+  Future<User> signIn({required String email, required String password}) =>
+      Future<User>.error(error);
+
+  @override
+  Future<User> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) => Future<User>.error(error);
+
+  @override
+  Future<void> signOut() async {}
+
+  @override
+  Future<User?> restore() async => null;
+}
+
 /// The mock routes, except that the first request fails as a dropped network
 /// would. Everything after it is answered normally.
 class _FailingOnce implements RouteRepository {
@@ -82,9 +108,9 @@ class _FailingOnce implements RouteRepository {
 }
 
 Finder _field(String key) => find.descendant(
-      of: find.byKey(ValueKey<String>(key)),
-      matching: find.byType(EditableText),
-    );
+  of: find.byKey(ValueKey<String>(key)),
+  matching: find.byType(EditableText),
+);
 
 void main() {
   setUpAll(() async {
@@ -93,16 +119,18 @@ void main() {
   });
 
   group('auth guard', () {
-    testWidgets('a signed-out user lands on the sign-in screen',
-        (WidgetTester tester) async {
+    testWidgets('a signed-out user lands on the sign-in screen', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester);
 
       expect(find.text('CarPool'), findsOneWidget);
       expect(find.text('Войти'), findsOneWidget);
     });
 
-    testWidgets('empty sign-in shows the field errors and stays put',
-        (WidgetTester tester) async {
+    testWidgets('empty sign-in shows the field errors and stays put', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester);
 
       await tester.tap(find.text('Войти'));
@@ -113,8 +141,9 @@ void main() {
       expect(_session(tester), isNull);
     });
 
-    testWidgets('a fixed field loses its error as it is typed into',
-        (WidgetTester tester) async {
+    testWidgets('a fixed field loses its error as it is typed into', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester);
 
       await tester.tap(find.text('Войти'));
@@ -126,8 +155,9 @@ void main() {
       expect(find.text('Введите пароль'), findsOneWidget);
     });
 
-    testWidgets('valid credentials open the search',
-        (WidgetTester tester) async {
+    testWidgets('valid credentials open the search', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester);
 
       await tester.enterText(_field('auth-email'), 'name@student.utm.md');
@@ -139,8 +169,9 @@ void main() {
       expect(find.text('Поиск'), findsWidgets);
     });
 
-    testWidgets('sign-up checks the name and the password strength',
-        (WidgetTester tester) async {
+    testWidgets('sign-up checks the name and the password strength', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester);
 
       await tester.tap(find.text('Регистрация'));
@@ -154,8 +185,9 @@ void main() {
       expect(find.text('Не короче 8 символов'), findsOneWidget);
     });
 
-    testWidgets('a link opened signed out comes back after sign-in',
-        (WidgetTester tester) async {
+    testWidgets('a link opened signed out comes back after sign-in', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester, initialLocation: '/routes/r1');
 
       expect(find.text('Войти'), findsOneWidget);
@@ -169,8 +201,9 @@ void main() {
       expect(find.text('Забронировать место'), findsOneWidget);
     });
 
-    testWidgets('signing out returns to the sign-in screen',
-        (WidgetTester tester) async {
+    testWidgets('signing out returns to the sign-in screen', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester, signedIn: demoCurrentUser);
 
       await tester.tap(find.text('Профиль'));
@@ -180,6 +213,85 @@ void main() {
 
       expect(_session(tester), isNull);
       expect(find.text('Войти'), findsOneWidget);
+    });
+  });
+
+  group('server answers', () {
+    testWidgets('a wrong password is reported above the button', (
+      WidgetTester tester,
+    ) async {
+      await _pumpApp(
+        tester,
+        overrides: <Override>[
+          authRepositoryProvider.overrideWithValue(
+            const _RefusingAuth(
+              ApiException(
+                code: 'UNAUTHORIZED',
+                message: 'Invalid',
+                statusCode: 401,
+              ),
+            ),
+          ),
+        ],
+      );
+
+      await tester.enterText(
+        _field('auth-email'),
+        'andrei.munteanu@student.utm.md',
+      );
+      await tester.enterText(_field('auth-password'), 'wrong-pass1');
+      await tester.tap(find.text('Войти'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Неверная почта или пароль'), findsOneWidget);
+      expect(find.text('Поиск'), findsNothing);
+    });
+
+    testWidgets('a taken mail on sign-up says so', (WidgetTester tester) async {
+      await _pumpApp(
+        tester,
+        overrides: <Override>[
+          authRepositoryProvider.overrideWithValue(
+            const _RefusingAuth(
+              ApiException(
+                code: 'EMAIL_TAKEN',
+                message: 'Taken',
+                statusCode: 409,
+              ),
+            ),
+          ),
+        ],
+      );
+
+      await tester.tap(find.text('Регистрация'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_field('auth-name'), 'Андрей Мунтяну');
+      await tester.enterText(
+        _field('auth-email'),
+        'andrei.munteanu@student.utm.md',
+      );
+      await tester.enterText(_field('auth-password'), 'Demo1234');
+      await tester.tap(find.text('Создать аккаунт'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Аккаунт с этой почтой уже есть. Войдите в него.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a restored session opens the sections, not the sign-in', (
+      WidgetTester tester,
+    ) async {
+      await _pumpApp(
+        tester,
+        overrides: <Override>[
+          restoredUserProvider.overrideWithValue(demoCurrentUser),
+        ],
+      );
+
+      expect(find.text('Поиск'), findsWidgets);
+      expect(find.text('Войти'), findsNothing);
     });
   });
 
@@ -204,8 +316,9 @@ void main() {
       expect(find.text('Маршрут'), findsOneWidget);
     });
 
-    testWidgets('the bottom navigation switches sections',
-        (WidgetTester tester) async {
+    testWidgets('the bottom navigation switches sections', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester, signedIn: demoCurrentUser);
 
       await tester.tap(find.text('Поездки'));
@@ -217,8 +330,9 @@ void main() {
       expect(find.text(demoCurrentUser.email), findsOneWidget);
     });
 
-    testWidgets('a sold-out route cannot be booked, even by link',
-        (WidgetTester tester) async {
+    testWidgets('a sold-out route cannot be booked, even by link', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(
         tester,
         signedIn: demoCurrentUser,
@@ -230,8 +344,9 @@ void main() {
       expect(find.text('Маршрут'), findsOneWidget);
     });
 
-    testWidgets('the driver cannot book their own route',
-        (WidgetTester tester) async {
+    testWidgets('the driver cannot book their own route', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(
         tester,
         signedIn: demoCurrentUser,
@@ -244,8 +359,9 @@ void main() {
       );
     });
 
-    testWidgets('an unknown route id shows «not found»',
-        (WidgetTester tester) async {
+    testWidgets('an unknown route id shows «not found»', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(
         tester,
         signedIn: demoCurrentUser,
@@ -258,8 +374,9 @@ void main() {
       );
     });
 
-    testWidgets('an unknown path shows «not found»',
-        (WidgetTester tester) async {
+    testWidgets('an unknown path shows «not found»', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(
         tester,
         signedIn: demoCurrentUser,
@@ -274,8 +391,9 @@ void main() {
   });
 
   group('search', () {
-    testWidgets('the chip «Завтра» changes the day of the search',
-        (WidgetTester tester) async {
+    testWidgets('the chip «Завтра» changes the day of the search', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester, signedIn: demoCurrentUser);
 
       // Today from Chișinău to Bălți: r1 departs.
@@ -288,8 +406,9 @@ void main() {
       expect(find.text('Кишинёв → Бэлць'), findsNothing);
     });
 
-    testWidgets('a booking lowers the free seats shown on the route',
-        (WidgetTester tester) async {
+    testWidgets('a booking lowers the free seats shown on the route', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(tester, signedIn: demoCurrentUser);
 
       await tester.tap(find.text('Кишинёв → Бэлць').first);
@@ -309,7 +428,11 @@ void main() {
 
   group('publish form', () {
     Future<void> openForm(WidgetTester tester) async {
-      await _pumpApp(tester, signedIn: demoCurrentUser, initialLocation: '/trips');
+      await _pumpApp(
+        tester,
+        signedIn: demoCurrentUser,
+        initialLocation: '/trips',
+      );
       // The button sits under both lists, below the first screen.
       await tester.scrollUntilVisible(
         find.text('Опубликовать маршрут'),
@@ -322,8 +445,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('empty cities and bad numbers are reported',
-        (WidgetTester tester) async {
+    testWidgets('empty cities and bad numbers are reported', (
+      WidgetTester tester,
+    ) async {
       await openForm(tester);
 
       await tester.enterText(_field('publish-seats'), '20');
@@ -345,8 +469,9 @@ void main() {
       expect(find.text('4'), findsOneWidget);
     });
 
-    testWidgets('a valid route is published and the form closes',
-        (WidgetTester tester) async {
+    testWidgets('a valid route is published and the form closes', (
+      WidgetTester tester,
+    ) async {
       await openForm(tester);
 
       final Finder cities = find.descendant(
@@ -364,8 +489,9 @@ void main() {
 
     // `pageBack` looks for the English «Back» tooltip; the application is
     // in Russian, so the back button is tapped by type.
-    testWidgets('leaving a touched form asks first',
-        (WidgetTester tester) async {
+    testWidgets('leaving a touched form asks first', (
+      WidgetTester tester,
+    ) async {
       await openForm(tester);
 
       await tester.enterText(_field('publish-seats'), '2');
@@ -387,8 +513,9 @@ void main() {
   });
 
   group('state', () {
-    testWidgets('cancelling a booking returns the seat everywhere',
-        (WidgetTester tester) async {
+    testWidgets('cancelling a booking returns the seat everywhere', (
+      WidgetTester tester,
+    ) async {
       // r1: four seats, the user holds one, another passenger one.
       await _pumpApp(
         tester,
@@ -433,8 +560,9 @@ void main() {
       expect(find.text('Свободно только 2 места.'), findsOneWidget);
     });
 
-    testWidgets('a failed load offers to try again',
-        (WidgetTester tester) async {
+    testWidgets('a failed load offers to try again', (
+      WidgetTester tester,
+    ) async {
       late _FailingOnce routes;
       await _pumpApp(
         tester,
@@ -465,8 +593,9 @@ void main() {
       expect(find.text('17:40'), findsOneWidget);
     });
 
-    testWidgets('booking several seats says how many',
-        (WidgetTester tester) async {
+    testWidgets('booking several seats says how many', (
+      WidgetTester tester,
+    ) async {
       // r7: five seats, three free.
       await _pumpApp(
         tester,
@@ -482,8 +611,9 @@ void main() {
       expect(find.text('Забронировано 2 места'), findsOneWidget);
     });
 
-    testWidgets('a new user sees both empty sections of «Мои поездки»',
-        (WidgetTester tester) async {
+    testWidgets('a new user sees both empty sections of «Мои поездки»', (
+      WidgetTester tester,
+    ) async {
       await _pumpApp(
         tester,
         signedIn: const User(

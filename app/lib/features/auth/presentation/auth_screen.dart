@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/spacing.dart';
+import '../../../shared/api_messages.dart';
 import '../../../shared/validators.dart';
 import '../../../shared/widgets/app_buttons.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -14,14 +15,16 @@ import '../../../shared/widgets/filter_chips.dart';
 /// Errors stay hidden until the first press of the button; after that every
 /// field is checked as it is typed into, so a fixed mistake disappears at
 /// once. Where to go next is the router's business: the screen only reports
-/// the valid credentials.
+/// the valid credentials. What the server says about them — wrong password,
+/// mail already taken, no connection — is shown above the button.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, required this.onSignIn, required this.onSignUp});
 
   /// Both report the valid credentials to the session; the router moves on
   /// once the session has changed.
-  final Future<void> Function(String email) onSignIn;
-  final Future<void> Function(String name, String email) onSignUp;
+  final Future<void> Function(String email, String password) onSignIn;
+  final Future<void> Function(String name, String email, String password)
+  onSignUp;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -38,6 +41,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
   String _mode = _signIn;
   bool _passwordHidden = true;
+  bool _busy = false;
+  String? _serverError;
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
 
   bool get _registering => _mode == _signUp;
@@ -57,6 +62,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       _mode = mode;
       _autovalidate = AutovalidateMode.disabled;
+      _serverError = null;
     });
     _form.currentState?.reset();
   }
@@ -67,10 +73,25 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    if (_registering) {
-      await widget.onSignUp(_name.text, _email.text);
-    } else {
-      await widget.onSignIn(_email.text);
+    setState(() {
+      _busy = true;
+      _serverError = null;
+    });
+    try {
+      if (_registering) {
+        await widget.onSignUp(
+          _name.text.trim(),
+          _email.text.trim(),
+          _password.text,
+        );
+      } else {
+        await widget.onSignIn(_email.text.trim(), _password.text);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _serverError = ApiMessages.signIn(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -166,10 +187,21 @@ class _AuthScreenState extends State<AuthScreen> {
                         setState(() => _passwordHidden = !_passwordHidden),
                   ),
                 ),
+                if (_serverError != null) ...<Widget>[
+                  const SizedBox(height: Spacing.lg),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _serverError!,
+                      key: const ValueKey<String>('auth-server-error'),
+                      style: AppTypography.body.copyWith(color: colors.stop),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: Spacing.block),
                 PrimaryButton(
                   label: _registering ? 'Создать аккаунт' : 'Войти',
-                  onPressed: _submit,
+                  onPressed: _busy ? null : _submit,
                 ),
               ],
             ),

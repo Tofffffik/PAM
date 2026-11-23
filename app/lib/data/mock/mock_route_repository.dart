@@ -12,14 +12,14 @@ class MockRouteRepository implements RouteRepository {
   @override
   Future<List<model.Route>> fetchRoutes() async {
     await pause(latency);
-    return List<model.Route>.of(_store.routes);
+    return _store.routes.map(_store.withSeats).toList();
   }
 
   @override
   Future<model.Route?> findRoute(String id) async {
     await pause(latency);
     for (final model.Route route in _store.routes) {
-      if (route.id == id) return route;
+      if (route.id == id) return _store.withSeats(route);
     }
     return null;
   }
@@ -44,6 +44,6 @@ class MockRouteRepository implements RouteRepository {
       price: draft.price,
     );
     _store.routes.add(route);
-    return route;
+    return _store.withSeats(route);
   }
 }

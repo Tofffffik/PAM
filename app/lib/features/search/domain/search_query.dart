@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/models/booking.dart';
 import '../../../shared/models/route.dart' as model;
 
 /// What the passenger is looking for. Lives in a provider, so the search
@@ -33,9 +32,9 @@ class SearchQuery {
   bool get isToday => _sameDay(day, DateUtils.dateOnly(DateTime.now()));
 
   bool get isTomorrow => _sameDay(
-        day,
-        DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1)),
-      );
+    day,
+    DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1)),
+  );
 
   SearchQuery copyWith({
     String? from,
@@ -55,15 +54,12 @@ class SearchQuery {
 
   /// The routes that match the query, earliest first. An empty city matches
   /// any city; cities are compared ignoring case and surrounding spaces.
-  List<model.Route> apply({
-    required Iterable<model.Route> routes,
-    required Iterable<Booking> bookings,
-  }) {
+  List<model.Route> apply({required Iterable<model.Route> routes}) {
     final List<model.Route> matched = routes.where((model.Route route) {
       if (!_sameDay(route.departureAt, day)) return false;
       if (!_matchesCity(route.fromCity, from)) return false;
       if (!_matchesCity(route.toCity, to)) return false;
-      if (seatsOnly && route.freeSeats(bookings) == 0) return false;
+      if (seatsOnly && route.freeSeats == 0) return false;
       if (cheapOnly && route.price > cheapLimit) return false;
       return true;
     }).toList();
@@ -117,4 +113,6 @@ class SearchQueryController extends Notifier<SearchQuery> {
 }
 
 final NotifierProvider<SearchQueryController, SearchQuery> searchProvider =
-    NotifierProvider<SearchQueryController, SearchQuery>(SearchQueryController.new);
+    NotifierProvider<SearchQueryController, SearchQuery>(
+      SearchQueryController.new,
+    );

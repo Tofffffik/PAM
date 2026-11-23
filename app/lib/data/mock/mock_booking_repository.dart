@@ -11,9 +11,11 @@ class MockBookingRepository implements BookingRepository {
   final Duration latency;
 
   @override
-  Future<List<Booking>> fetchBookings() async {
+  Future<List<Booking>> fetchBookings({required String passengerId}) async {
     await pause(latency);
-    return List<Booking>.of(_store.bookings);
+    return _store.bookings
+        .where((Booking booking) => booking.passengerId == passengerId)
+        .toList();
   }
 
   @override
@@ -33,7 +35,7 @@ class MockBookingRepository implements BookingRepository {
     if (route.driverId == passengerId) {
       throw const BookingRefused(BookingRefusal.ownRoute);
     }
-    final int free = route.freeSeats(_store.bookings);
+    final int free = _store.withSeats(route).freeSeats;
     if (seats > free) {
       throw BookingRefused(BookingRefusal.notEnoughSeats, seatsLeft: free);
     }
@@ -52,13 +54,15 @@ class MockBookingRepository implements BookingRepository {
   @override
   Future<Booking> cancel(String bookingId) async {
     await pause(latency);
-    final int index =
-        _store.bookings.indexWhere((Booking b) => b.id == bookingId);
+    final int index = _store.bookings.indexWhere(
+      (Booking b) => b.id == bookingId,
+    );
     if (index == -1) {
       throw ArgumentError.value(bookingId, 'bookingId', 'no such booking');
     }
-    final Booking cancelled =
-        _store.bookings[index].copyWith(status: BookingStatus.cancelled);
+    final Booking cancelled = _store.bookings[index].copyWith(
+      status: BookingStatus.cancelled,
+    );
     _store.bookings[index] = cancelled;
     return cancelled;
   }

@@ -47,17 +47,15 @@ class RouteDetailsScreen extends ConsumerWidget {
 
     final String? userId = ref.watch(sessionProvider)?.id;
     final int free = board.freeSeats(route);
-    final BookingBlock? block = bookingBlockFor(
-      route: route,
-      bookings: board.bookings,
-      userId: userId,
+    final BookingBlock? block = bookingBlockFor(route: route, userId: userId);
+    final AsyncValue<User?> driverAsync = ref.watch(
+      driverProvider(route.driverId),
     );
-    final AsyncValue<User?> driverAsync =
-        ref.watch(driverProvider(route.driverId));
     if (!driverAsync.hasValue) {
       return const _Waiting(failed: false);
     }
-    final User driver = driverAsync.value ??
+    final User driver =
+        driverAsync.value ??
         User(id: route.driverId, name: 'Водитель', email: '');
 
     return Scaffold(
@@ -169,9 +167,8 @@ class _YourBookingState extends ConsumerState<_YourBooking> {
     await ref.read(bookingsProvider.notifier).cancel(widget.booking.id);
     if (!mounted) return;
     setState(() => _cancelling = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Бронь отменена')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Бронь отменена')));
   }
 
   @override

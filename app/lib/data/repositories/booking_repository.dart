@@ -30,7 +30,9 @@ class BookingRefused implements Exception {
 /// Seat reservations. A booking is checked against the free seats at the time
 /// it is made, so two passengers cannot take the same last seat.
 abstract interface class BookingRepository {
-  Future<List<Booking>> fetchBookings();
+  /// The bookings [passengerId] made, active and cancelled. Nobody sees
+  /// other passengers' bookings: free seats come with the routes instead.
+  Future<List<Booking>> fetchBookings({required String passengerId});
 
   /// Reserves [seats] on the route for [passengerId].
   ///

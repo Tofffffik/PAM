@@ -42,11 +42,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
     setState(() => _saving = true);
     try {
-      await ref.read(bookingsProvider.notifier).book(
-            routeId: route.id,
-            passengerId: userId,
-            seats: _seats,
-          );
+      await ref
+          .read(bookingsProvider.notifier)
+          .book(routeId: route.id, passengerId: userId, seats: _seats);
       if (!mounted) return;
       setState(() {
         _saving = false;
@@ -55,9 +53,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     } on BookingRefused catch (refused) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_refusalMessage(refused))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_refusalMessage(refused))));
     }
   }
 
@@ -96,7 +93,6 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
     final BookingBlock? block = bookingBlockFor(
       route: route,
-      bookings: board.bookings,
       userId: ref.watch(sessionProvider)?.id,
     );
     if (block != null && !_confirmed) {
@@ -138,8 +134,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               children: <Widget>[
                 _StepButton(
                   icon: Icons.remove,
-                  onPressed:
-                      _seats > 1 ? () => setState(() => _seats -= 1) : null,
+                  onPressed: _seats > 1
+                      ? () => setState(() => _seats -= 1)
+                      : null,
                 ),
                 const SizedBox(width: Spacing.lg),
                 Text(
@@ -149,8 +146,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 const SizedBox(width: Spacing.lg),
                 _StepButton(
                   icon: Icons.add,
-                  onPressed:
-                      _seats < free ? () => setState(() => _seats += 1) : null,
+                  onPressed: _seats < free
+                      ? () => setState(() => _seats += 1)
+                      : null,
                 ),
                 const SizedBox(width: Spacing.xl),
                 Expanded(

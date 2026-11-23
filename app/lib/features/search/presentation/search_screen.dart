@@ -43,8 +43,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void initState() {
     super.initState();
     final SearchQuery query = ref.read(searchProvider);
-    _from = TextEditingController(text: query.from)
-      ..addListener(() => ref.read(searchProvider.notifier).setFrom(_from.text));
+    _from = TextEditingController(
+      text: query.from,
+    )..addListener(() => ref.read(searchProvider.notifier).setFrom(_from.text));
     _to = TextEditingController(text: query.to)
       ..addListener(() => ref.read(searchProvider.notifier).setTo(_to.text));
     _date = TextEditingController(text: Formatting.dateField(query.day));
@@ -112,7 +113,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     final List<model.Route> routes = board == null
         ? const <model.Route>[]
-        : query.apply(routes: board.routes, bookings: board.bookings);
+        : query.apply(routes: board.routes);
 
     return Scaffold(
       body: SafeArea(

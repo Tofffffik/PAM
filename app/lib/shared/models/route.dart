@@ -1,9 +1,9 @@
-import 'booking.dart';
-
 /// A trip published by a driver.
 ///
-/// The number of free seats is deliberately absent from the fields: it is
-/// derived from the active bookings of the route, never stored.
+/// Free seats are not stored anywhere: whoever loads the route counts the
+/// seats held by its active bookings into [seatsTaken] — the backend in its
+/// SQL query, the mock repository from its in-memory bookings. A passenger
+/// only ever sees their own bookings, so the count cannot be made here.
 class Route {
   const Route({
     required this.id,
@@ -13,6 +13,7 @@ class Route {
     required this.departureAt,
     required this.seatsTotal,
     required this.price,
+    this.seatsTaken = 0,
   });
 
   final String id;
@@ -23,16 +24,26 @@ class Route {
   final int seatsTotal;
   final double price;
 
-  /// `seatsTotal` minus the seats held by the active bookings of this route.
-  /// Cancelled bookings return their seats to the pool.
-  int freeSeats(Iterable<Booking> bookings) {
-    int taken = 0;
-    for (final Booking booking in bookings) {
-      if (booking.routeId == id && booking.isActive) {
-        taken += booking.seats;
-      }
-    }
-    final int free = seatsTotal - taken;
+  /// Seats held by the active bookings of this route when it was loaded.
+  /// Cancelled bookings hold none.
+  final int seatsTaken;
+
+  int get freeSeats {
+    final int free = seatsTotal - seatsTaken;
     return free < 0 ? 0 : free;
+  }
+
+  /// The same route with a fresh count of taken seats.
+  Route withSeatsTaken(int taken) {
+    return Route(
+      id: id,
+      driverId: driverId,
+      fromCity: fromCity,
+      toCity: toCity,
+      departureAt: departureAt,
+      seatsTotal: seatsTotal,
+      price: price,
+      seatsTaken: taken,
+    );
   }
 }

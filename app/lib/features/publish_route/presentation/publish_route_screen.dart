@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../data/repositories/route_repository.dart';
+import '../../../shared/api_messages.dart';
 import '../../../shared/formatting.dart';
 import '../../../shared/state/catalog.dart';
 import '../../../shared/validators.dart';
@@ -156,11 +157,11 @@ class _PublishRouteScreenState extends ConsumerState<PublishRouteScreen> {
             ),
           );
     } on ArgumentError {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Проверьте число мест и цену')),
-      );
+      _fail('Проверьте число мест и цену');
+      return;
+    } catch (error) {
+      // The form keeps everything typed: nothing is lost to a dropped line.
+      _fail(ApiMessages.describe(error));
       return;
     }
     if (!mounted) return;
@@ -168,6 +169,13 @@ class _PublishRouteScreenState extends ConsumerState<PublishRouteScreen> {
       const SnackBar(content: Text('Маршрут опубликован')),
     );
     _leave();
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Lets go of the unsaved-changes guard and closes the form. The pop waits

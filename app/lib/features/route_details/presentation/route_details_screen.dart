@@ -7,6 +7,7 @@ import '../../../core/router/not_found_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/spacing.dart';
+import '../../../shared/api_messages.dart';
 import '../../../shared/formatting.dart';
 import '../../../shared/models/booking.dart';
 import '../../../shared/models/route.dart' as model;
@@ -164,11 +165,16 @@ class _YourBookingState extends ConsumerState<_YourBooking> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _cancelling = true);
-    await ref.read(bookingsProvider.notifier).cancel(widget.booking.id);
+    String message = 'Бронь отменена';
+    try {
+      await ref.read(bookingsProvider.notifier).cancel(widget.booking.id);
+    } catch (error) {
+      message = ApiMessages.describe(error);
+    }
     if (!mounted) return;
     setState(() => _cancelling = false);
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Бронь отменена')));
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

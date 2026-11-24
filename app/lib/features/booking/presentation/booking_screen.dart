@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../data/repositories/booking_repository.dart';
+import '../../../shared/api_messages.dart';
 import '../../../shared/formatting.dart';
 import '../../../shared/models/route.dart' as model;
 import '../../../shared/state/catalog.dart';
@@ -51,11 +52,18 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         _confirmed = true;
       });
     } on BookingRefused catch (refused) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_refusalMessage(refused))));
+      _fail(_refusalMessage(refused));
+    } catch (error) {
+      // No connection, server error: the counter stays as it was.
+      _fail(ApiMessages.describe(error));
     }
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   static String _refusalMessage(BookingRefused refused) {
@@ -70,6 +78,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         return 'Маршрут не найден';
       case BookingRefusal.invalidSeats:
         return 'Выберите от 1 до 12 мест';
+      case BookingRefusal.departed:
+        return 'Этот рейс уже уехал';
     }
   }
 

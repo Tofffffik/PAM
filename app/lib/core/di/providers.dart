@@ -9,12 +9,41 @@ import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/booking_repository.dart';
 import '../../data/repositories/route_repository.dart';
 import '../../data/repositories/user_repository.dart';
+import '../../data/rest/rest_auth_repository.dart';
+import '../../data/rest/rest_booking_repository.dart';
+import '../../data/rest/rest_route_repository.dart';
+import '../../data/rest/rest_user_repository.dart';
+import '../../features/auth/domain/session_controller.dart';
+import '../network/api_client.dart';
+import '../network/api_config.dart';
+import '../network/token_storage.dart';
 
 /// Wiring of the application's dependencies.
 ///
-/// Screens and notifiers ask for the repository interfaces only. Swapping the
-/// mock implementations for the backend at L5 means changing the bodies of the
-/// providers in this file and nothing else.
+/// Screens and notifiers ask for the repository interfaces only. Which
+/// implementation answers is decided here and nowhere else: the backend when
+/// the build has an `API_URL`, the mock data otherwise (see [ApiConfig]).
+
+/// The backend address, or `null` for the mock data.
+final Provider<String?> apiBaseUrlProvider = Provider<String?>(
+  (Ref ref) => ApiConfig.baseUrl,
+);
+
+/// The HTTP client, or `null` when the application runs on mock data.
+/// A 401 on a request that carried a token ends the session.
+final Provider<ApiClient?> apiClientProvider = Provider<ApiClient?>((Ref ref) {
+  final String? baseUrl = ref.watch(apiBaseUrlProvider);
+  if (baseUrl == null) return null;
+  final ApiClient api = ApiClient(
+    baseUrl: baseUrl,
+    tokens: const SecureTokenStorage(),
+  );
+  api.onUnauthorized = () {
+    api.tokens.clear();
+    ref.read(sessionProvider.notifier).expire();
+  };
+  return api;
+});
 
 /// How long a mock call takes, imitating the network. Tests override it with
 /// `Duration.zero`.
@@ -28,30 +57,38 @@ final Provider<MockStore> mockStoreProvider = Provider<MockStore>(
 );
 
 final Provider<AuthRepository> authRepositoryProvider =
-    Provider<AuthRepository>(
-  (Ref ref) => MockAuthRepository(latency: ref.watch(mockLatencyProvider)),
-);
+    Provider<AuthRepository>((Ref ref) {
+      final ApiClient? api = ref.watch(apiClientProvider);
+      if (api != null) return RestAuthRepository(api);
+      return MockAuthRepository(latency: ref.watch(mockLatencyProvider));
+    });
 
 final Provider<UserRepository> userRepositoryProvider =
-    Provider<UserRepository>(
-  (Ref ref) => MockUserRepository(
-    ref.watch(mockStoreProvider),
-    latency: ref.watch(mockLatencyProvider),
-  ),
-);
+    Provider<UserRepository>((Ref ref) {
+      final ApiClient? api = ref.watch(apiClientProvider);
+      if (api != null) return RestUserRepository(api);
+      return MockUserRepository(
+        ref.watch(mockStoreProvider),
+        latency: ref.watch(mockLatencyProvider),
+      );
+    });
 
 final Provider<RouteRepository> routeRepositoryProvider =
-    Provider<RouteRepository>(
-  (Ref ref) => MockRouteRepository(
-    ref.watch(mockStoreProvider),
-    latency: ref.watch(mockLatencyProvider),
-  ),
-);
+    Provider<RouteRepository>((Ref ref) {
+      final ApiClient? api = ref.watch(apiClientProvider);
+      if (api != null) return RestRouteRepository(api);
+      return MockRouteRepository(
+        ref.watch(mockStoreProvider),
+        latency: ref.watch(mockLatencyProvider),
+      );
+    });
 
 final Provider<BookingRepository> bookingRepositoryProvider =
-    Provider<BookingRepository>(
-  (Ref ref) => MockBookingRepository(
-    ref.watch(mockStoreProvider),
-    latency: ref.watch(mockLatencyProvider),
-  ),
-);
+    Provider<BookingRepository>((Ref ref) {
+      final ApiClient? api = ref.watch(apiClientProvider);
+      if (api != null) return RestBookingRepository(api);
+      return MockBookingRepository(
+        ref.watch(mockStoreProvider),
+        latency: ref.watch(mockLatencyProvider),
+      );
+    });

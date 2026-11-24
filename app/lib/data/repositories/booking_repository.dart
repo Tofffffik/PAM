@@ -13,6 +13,9 @@ enum BookingRefusal {
 
   /// Seats outside 1…12.
   invalidSeats,
+
+  /// The route has already left.
+  departed,
 }
 
 class BookingRefused implements Exception {

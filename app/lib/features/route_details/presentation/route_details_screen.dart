@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/di/providers.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/router/not_found_screen.dart';
 import '../../../core/theme/app_colors.dart';
@@ -69,7 +70,14 @@ class RouteDetailsScreen extends ConsumerWidget {
           Spacing.block,
         ),
         children: <Widget>[
-          RouteDetailCard(route: route, driver: driver, freeSeats: free),
+          RouteDetailCard(
+            route: route,
+            driver: driver,
+            freeSeats: free,
+            driverPhotoUrl: driver.avatarUrl == null
+                ? null
+                : ref.read(apiClientProvider)?.resolve(driver.avatarUrl!),
+          ),
           if (block == BookingBlock.ownRoute) ...<Widget>[
             const SizedBox(height: Spacing.lg),
             Text(

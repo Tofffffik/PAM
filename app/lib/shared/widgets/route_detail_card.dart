@@ -7,6 +7,7 @@ import '../formatting.dart';
 import '../models/route.dart' as model;
 import '../models/user.dart';
 import 'seat_pips.dart';
+import 'user_avatar.dart';
 
 /// The route card on the details screen — the one place in the application
 /// that carries the ticket perforation, and it is used nowhere else.
@@ -16,11 +17,15 @@ class RouteDetailCard extends StatelessWidget {
     required this.route,
     required this.driver,
     required this.freeSeats,
+    this.driverPhotoUrl,
   });
 
   final model.Route route;
   final User driver;
   final int freeSeats;
+
+  /// Absolute address of the driver's photo; initials are shown without it.
+  final String? driverPhotoUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -78,10 +83,22 @@ class RouteDetailCard extends StatelessWidget {
                       Expanded(
                         child: _Field(
                           label: 'Водитель',
-                          value: Text(
-                            driver.name,
-                            style:
-                                AppTypography.body.copyWith(color: colors.ink),
+                          value: Row(
+                            children: <Widget>[
+                              UserAvatar(
+                                name: driver.name,
+                                url: driverPhotoUrl,
+                                size: 32,
+                              ),
+                              const SizedBox(width: Spacing.sm),
+                              Flexible(
+                                child: Text(
+                                  driver.name,
+                                  style: AppTypography.body
+                                      .copyWith(color: colors.ink),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

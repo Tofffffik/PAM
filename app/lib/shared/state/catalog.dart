@@ -125,6 +125,18 @@ List<Booking> activeBookingsOn({
     ..sort((Booking a, Booking b) => a.createdAt.compareTo(b.createdAt));
 }
 
+/// The signed-in user as others see them: name and photo. Reloaded after a
+/// new photo is set.
+final FutureProvider<User?> myProfileProvider = FutureProvider<User?>((
+  Ref ref,
+) async {
+  final String? userId = ref.watch(
+    sessionProvider.select((User? user) => user?.id),
+  );
+  if (userId == null) return null;
+  return ref.watch(userRepositoryProvider).userById(userId);
+});
+
 /// The driver of a route. `null` when the user record is missing.
 final driverProvider = FutureProvider.family<User?, String>(
   (Ref ref, String userId) =>

@@ -29,6 +29,9 @@ dependencies:
   # HTTP client for the backend integration (from L5).
   dio: 5.11.1
 
+  # Choosing the profile photo from the gallery (from L5).
+  image_picker: 1.2.4
+
   # Local storage: recent searches cache and the JWT.
   shared_preferences: 2.5.5
   flutter_secure_storage: 11.2.0

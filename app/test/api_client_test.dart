@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,36 +5,7 @@ import 'package:carpool/core/network/api_client.dart';
 import 'package:carpool/core/network/api_exception.dart';
 import 'package:carpool/core/network/token_storage.dart';
 
-/// Answers every request with [reply] and remembers what was sent.
-class FakeAdapter implements HttpClientAdapter {
-  FakeAdapter(this.reply);
-
-  final ResponseBody Function(RequestOptions options) reply;
-  final List<RequestOptions> sent = <RequestOptions>[];
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    sent.add(options);
-    return reply(options);
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-ResponseBody json(int status, Object? body) {
-  return ResponseBody.fromString(
-    body == null ? '' : jsonEncode(body),
-    status,
-    headers: <String, List<String>>{
-      Headers.contentTypeHeader: <String>['application/json; charset=utf-8'],
-    },
-  );
-}
+import 'support/fake_adapter.dart';
 
 void main() {
   test('a stored token goes into the Authorization header', () async {

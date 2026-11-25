@@ -280,6 +280,19 @@ void main() {
       );
     });
 
+    testWidgets('on mock data the profile shows initials and no upload',
+        (WidgetTester tester) async {
+      await _pumpApp(
+        tester,
+        signedIn: demoCurrentUser,
+        initialLocation: AppRoutes.profile,
+      );
+
+      expect(find.text('АМ'), findsOneWidget);
+      expect(find.text('Добавить фото'), findsNothing);
+      expect(find.text('Сменить фото'), findsNothing);
+    });
+
     testWidgets('a restored session opens the sections, not the sign-in', (
       WidgetTester tester,
     ) async {

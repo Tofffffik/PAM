@@ -3,7 +3,7 @@
 Мобильное приложение студенческого райдшеринга: водитель публикует маршрут с
 временем выезда, числом мест и ценой, пассажиры бронируют места.
 
-**Стек:** Flutter (клиент), .NET + Entity Framework Core (backend), JWT.
+**Стек:** Flutter (клиент), шаблон курса на .NET 9 — Minimal API + SQLite (backend), JWT.
 
 ## Документы
 
@@ -23,21 +23,36 @@ flutter pub get
 flutter run
 ```
 
-Backend:
+Backend (шаблон курса на .NET 9, Minimal API + SQLite):
 
 ```bash
-cd backend
-dotnet restore
-dotnet ef database update
+cd dotnet
 dotnet run
 ```
 
-Базовый URL API задаётся в конфигурации приложения; Swagger UI доступен на
-корне backend-а в режиме разработки.
+API поднимается на `http://localhost:8080`, при первом запуске создаётся база
+с демо-данными (аккаунт `andrei.munteanu@student.utm.md` / `Demo1234`).
+Подробнее — [dotnet/README.md](./dotnet/README.md).
+
+Если порт 8080 уже занят другим сервером (например, backend-ом другой
+лабораторной), сервер упадёт с ошибкой «address already in use», а `/health`
+ответит чужой сервер. Тогда запустите на другом порту — в PowerShell
+`$env:PORT = '8081'; dotnet run` — и передайте его же приложению в `API_URL`.
+
+Приложение с backend-ом — адрес API передаётся при запуске (без него
+приложение работает на встроенных mock-данных):
+
+```bash
+cd app
+flutter run --dart-define=API_URL=http://10.0.2.2:8080
+```
+
+`10.0.2.2` — это компьютер, видимый из эмулятора Android; для Windows,
+браузера и iOS-симулятора — `http://localhost:8080`.
 
 ## Структура
 
 ```
 app/      Flutter-приложение
-backend/  ASP.NET Core API
+dotnet/   backend: шаблон курса, расширенный сущностями CarPool
 ```

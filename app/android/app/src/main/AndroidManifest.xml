@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The backend and the fonts are fetched over the network; the debug
+         manifest grants this for development only, a release build needs it here. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="carpool"
         android:name="${applicationName}"

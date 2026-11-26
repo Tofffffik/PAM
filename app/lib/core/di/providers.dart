@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/cache/cached_repositories.dart';
+import '../../data/cache/local_store.dart';
 import '../../data/mock/mock_auth_repository.dart';
 import '../../data/mock/mock_booking_repository.dart';
 import '../../data/mock/mock_route_repository.dart';
@@ -14,6 +16,7 @@ import '../../data/rest/rest_booking_repository.dart';
 import '../../data/rest/rest_route_repository.dart';
 import '../../data/rest/rest_user_repository.dart';
 import '../../features/auth/domain/session_controller.dart';
+import '../../shared/state/connection.dart';
 import '../network/api_client.dart';
 import '../network/api_config.dart';
 import '../network/token_storage.dart';
@@ -40,6 +43,7 @@ final Provider<ApiClient?> apiClientProvider = Provider<ApiClient?>((Ref ref) {
   );
   api.onUnauthorized = () {
     api.tokens.clear();
+    ref.read(localStoreProvider)?.forgetUser();
     ref.read(sessionProvider.notifier).expire();
   };
   return api;
@@ -59,7 +63,9 @@ final Provider<MockStore> mockStoreProvider = Provider<MockStore>(
 final Provider<AuthRepository> authRepositoryProvider =
     Provider<AuthRepository>((Ref ref) {
       final ApiClient? api = ref.watch(apiClientProvider);
-      if (api != null) return RestAuthRepository(api);
+      if (api != null) {
+    return RestAuthRepository(api, ref.watch(localStoreProvider));
+  }
       return MockAuthRepository(latency: ref.watch(mockLatencyProvider));
     });
 
@@ -76,7 +82,14 @@ final Provider<UserRepository> userRepositoryProvider =
 final Provider<RouteRepository> routeRepositoryProvider =
     Provider<RouteRepository>((Ref ref) {
       final ApiClient? api = ref.watch(apiClientProvider);
-      if (api != null) return RestRouteRepository(api);
+      if (api != null) {
+    final RouteRepository remote = RestRouteRepository(api);
+    final LocalStore? store = ref.watch(localStoreProvider);
+    // Remembered on the device: the board still opens without a network.
+    return store == null
+        ? remote
+        : CachedRouteRepository(remote, store, ref.read(offlineProvider.notifier));
+  }
       return MockRouteRepository(
         ref.watch(mockStoreProvider),
         latency: ref.watch(mockLatencyProvider),
@@ -86,7 +99,17 @@ final Provider<RouteRepository> routeRepositoryProvider =
 final Provider<BookingRepository> bookingRepositoryProvider =
     Provider<BookingRepository>((Ref ref) {
       final ApiClient? api = ref.watch(apiClientProvider);
-      if (api != null) return RestBookingRepository(api);
+      if (api != null) {
+    final BookingRepository remote = RestBookingRepository(api);
+    final LocalStore? store = ref.watch(localStoreProvider);
+    return store == null
+        ? remote
+        : CachedBookingRepository(
+            remote,
+            store,
+            ref.read(offlineProvider.notifier),
+          );
+  }
       return MockBookingRepository(
         ref.watch(mockStoreProvider),
         latency: ref.watch(mockLatencyProvider),

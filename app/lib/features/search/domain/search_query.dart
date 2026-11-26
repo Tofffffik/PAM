@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/cache/local_store.dart';
+
 import '../../../shared/models/route.dart' as model;
 
 /// What the passenger is looking for. Lives in a provider, so the search
@@ -78,24 +80,40 @@ class SearchQuery {
   }
 }
 
-/// Holds the search. The defaults are the screen's first state: today, from
-/// Chișinău to Bălți.
+/// Holds the search. The cities are remembered on the device: a student
+/// opens the application for the same trip home every week. The day is not —
+/// a remembered «last Friday» would show nothing. Without a saved search it
+/// starts on today, from Chișinău to Bălți.
 class SearchQueryController extends Notifier<SearchQuery> {
   @override
   SearchQuery build() {
+    final LocalStore? store = ref.watch(localStoreProvider);
     return SearchQuery(
-      from: 'Кишинёв',
-      to: 'Бэлць',
+      from: store?.readString(LocalStore.searchFromKey) ?? 'Кишинёв',
+      to: store?.readString(LocalStore.searchToKey) ?? 'Бэлць',
       day: DateUtils.dateOnly(DateTime.now()),
     );
   }
 
-  void setFrom(String city) => state = state.copyWith(from: city);
+  void setFrom(String city) {
+    state = state.copyWith(from: city);
+    _remember();
+  }
 
-  void setTo(String city) => state = state.copyWith(to: city);
+  void setTo(String city) {
+    state = state.copyWith(to: city);
+    _remember();
+  }
 
   void swapCities() {
     state = state.copyWith(from: state.to, to: state.from);
+    _remember();
+  }
+
+  void _remember() {
+    final LocalStore? store = ref.read(localStoreProvider);
+    store?.writeString(LocalStore.searchFromKey, state.from);
+    store?.writeString(LocalStore.searchToKey, state.to);
   }
 
   /// Chips «Сегодня» and «Завтра» choose the day; they do not clear it.

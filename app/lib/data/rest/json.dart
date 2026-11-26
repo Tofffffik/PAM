@@ -46,6 +46,38 @@ abstract final class Json {
     );
   }
 
+  // The way back, in the server's own format: the copy saved on the device
+  // is read with the same functions as a fresh answer (see LocalStore).
+
+  static Map<String, Object?> userToJson(User user) => <String, Object?>{
+        'id': user.id,
+        'name': user.name,
+        'email': user.email,
+        'avatarUrl': user.avatarUrl,
+      };
+
+  static Map<String, Object?> routeToJson(model.Route route) =>
+      <String, Object?>{
+        'id': route.id,
+        'driverId': route.driverId,
+        'fromCity': route.fromCity,
+        'toCity': route.toCity,
+        'departureAt': route.departureAt.toUtc().toIso8601String(),
+        'seatsTotal': route.seatsTotal,
+        'seatsTaken': route.seatsTaken,
+        'price': route.price,
+      };
+
+  static Map<String, Object?> bookingToJson(Booking booking) =>
+      <String, Object?>{
+        'id': booking.id,
+        'routeId': booking.routeId,
+        'passengerId': booking.passengerId,
+        'seats': booking.seats,
+        'status': booking.status.name,
+        'createdAt': booking.createdAt.toUtc().toIso8601String(),
+      };
+
   /// The `items` of a page in the template's pagination format.
   static List<Map<String, dynamic>> items(Map<String, dynamic> page) {
     return (page['items'] as List<dynamic>).cast<Map<String, dynamic>>();

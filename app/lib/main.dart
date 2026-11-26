@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/di/providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'data/cache/local_store.dart';
 import 'features/auth/domain/session_controller.dart';
 import 'shared/models/user.dart';
 
@@ -16,9 +18,13 @@ Future<void> main() async {
   // Dates and times are shown in Russian everywhere in the interface.
   Intl.defaultLocale = 'ru';
   await initializeDateFormatting('ru');
+  final LocalStore store = LocalStore(await SharedPreferences.getInstance());
   runApp(
     ProviderScope(
-      overrides: [restoredUserProvider.overrideWithValue(await _restore())],
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        restoredUserProvider.overrideWithValue(await _restore(store)),
+      ],
       child: const CarPoolApp(),
     ),
   );
@@ -27,8 +33,10 @@ Future<void> main() async {
 /// The user of the token kept from the last launch. A dead network must not
 /// keep the application from opening: after a few seconds it starts signed
 /// out, and signing in works as soon as the connection is back.
-Future<User?> _restore() async {
-  final ProviderContainer probe = ProviderContainer();
+Future<User?> _restore(LocalStore store) async {
+  final ProviderContainer probe = ProviderContainer(
+    overrides: [localStoreProvider.overrideWithValue(store)],
+  );
   try {
     return await probe
         .read(authRepositoryProvider)

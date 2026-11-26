@@ -3,7 +3,7 @@
          manifest grants this for development only, a release build needs it here. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="carpool"
+        android:label="CarPool"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

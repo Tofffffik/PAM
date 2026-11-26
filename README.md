@@ -50,6 +50,52 @@ flutter run --dart-define=API_URL=http://10.0.2.2:8080
 `10.0.2.2` — это компьютер, видимый из эмулятора Android; для Windows,
 браузера и iOS-симулятора — `http://localhost:8080`.
 
+## Релизная сборка
+
+APK под каждую архитектуру, код Dart обфусцирован, символы для расшифровки
+стека ошибок остаются в `build/symbols` (в репозиторий не попадают):
+
+```bash
+cd app
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=API_URL=http://10.0.2.2:8081
+```
+
+Результат — `app/build/app/outputs/flutter-apk/`: `app-arm64-v8a-release.apk`
+для современных телефонов (~18 МБ), `app-x86_64-release.apk` для эмулятора.
+`API_URL` вшивается при сборке: для телефона в той же Wi-Fi сети укажите
+IP компьютера, например `http://192.168.1.10:8081`, и разрешите `dotnet`
+в брандмауэре Windows для частной сети.
+
+Подпись. Без своего ключа релиз подписывается отладочным — ставится на
+эмулятор и телефон, но не в магазин. Свой ключ создаётся один раз:
+
+```bash
+keytool -genkey -v -keystore carpool-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias carpool
+```
+
+Файл ключа кладётся в `app/android/app/`, рядом в `app/android/key.properties`:
+
+```
+storeFile=carpool-release.jks
+storePassword=<пароль>
+keyAlias=carpool
+keyPassword=<пароль>
+```
+
+Оба файла перечислены в `.gitignore` и в репозиторий не попадают;
+`build.gradle.kts` подхватывает ключ сам, если `key.properties` есть.
+
+Backend для демонстрации без исходников:
+
+```bash
+cd dotnet
+dotnet publish -c Release -o publish
+```
+
+Запуск — `publish/PamBackend.exe` (порт и секрет JWT — переменные `PORT`
+и `JWT_SECRET`; для показа задайте свой `JWT_SECRET`, а не значение по
+умолчанию).
+
 ## Структура
 
 ```
